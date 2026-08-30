@@ -1,0 +1,4 @@
+{
+    "threshold": 0.8,
+    "selection_metric": "validation_macro_f1"
+}
