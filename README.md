@@ -1,238 +1,207 @@
-# Predicting Late Delivery Risk Using Machine Learning
+# BFSI Recovery Management Platform
 
-**Dataset:** DataCo Supply Chain Dataset  
-**Objective:** Develop a machine learning model capable of predicting whether an order is at risk of late delivery (`Late_delivery_risk`).
-
----
-
-## 1. Executive Summary
-
-### Business Problem
-Late deliveries negatively impact customer satisfaction, operational efficiency, and supply chain performance. The objective of this project is to predict whether an order is likely to experience late delivery using historical supply chain and transactional data.
-
-### Final Outcome
-Three machine learning models were evaluated:
-- **Logistic Regression**
-- **Random Forest**
-- **XGBoost**
-
-**Random Forest** achieved the best performance and was selected as the final model.
-
-### Final Test Performance
-| Metric | Score |
-|---|---|
-| **Accuracy** | 74.20% |
-| **Precision** | 83.32% |
-| **Recall** | 66.19% |
-| **F1 Score** | 73.78% |
-| **ROC-AUC** | 82.98% |
-| **PR-AUC** | 87.03% |
+A full-stack loan recovery management system for banks and financial institutions. Combines **ML-based default prediction** with **RAG-powered recovery recommendations** to help collection teams prioritize and strategize loan recovery.
 
 ---
 
-## 2. Dataset Description
+## Architecture
 
-### Dataset Overview
-The project used the **DataCo Supply Chain Dataset**.
-- **Main Dataset:** 180,519 records across 53 original variables.
-- Each row represents an individual order item rather than a complete order.
-
-### Target Variable
-`Late_delivery_risk`:
-| Value | Description |
-|---|---|
-| `0` | No Late Delivery Risk |
-| `1` | Late Delivery Risk |
-
-### Class Distribution
-| Class | Percentage |
-|---|---|
-| `1` (Risk) | 54.83% |
-| `0` (No Risk) | 45.17% |
-
-*The dataset is reasonably balanced and did not require SMOTE.*
-
----
-
-## 3. Data Preprocessing
-
-### Missing Values
-- **Removed:**
-  - Product Description (100% missing)
-  - Order Zipcode (86% missing)
-- **Imputed:**
-  - Customer Zipcode (median imputation)
-
-### Feature Engineering
-- **Created:**
-  - Order Year
-  - Order Month
-  - Order Day
-  - Shipping Delay
-
-### Data Leakage Prevention
-- **Removed leakage-prone variables:**
-  - Delivery Status
-  - Days for shipping (real)
-  - Shipping date (`DateOrders`)
-  - Shipping Delay
-- **Removed identifiers:**
-  - Order Id, Customer Id, Product Card Id, etc.
-
-### Encoding
-- **Applied:** One-Hot Encoding
-- **High-cardinality variables removed:** Order City, Order State, Customer City
-
----
-
-## 4. Methodology
-
-### Train-Test Strategy
-Dataset was split using stratified sampling:
-| Dataset | Percentage |
-|---|---|
-| **Training** | 70% |
-| **Validation** | 15% |
-| **Test** | 15% |
-
-### Feature Scaling
-- **Applied StandardScaler for:** Logistic Regression
-- **Not required for:** Random Forest, XGBoost
-
-### Baseline Model
-- **DummyClassifier Performance:** Accuracy = `54.83%`
-
----
-
-## 5. Model Development
-
-### Candidate Models
-1. **Logistic Regression**
-2. **Random Forest**
-3. **XGBoost**
-   - *Advantages:* Gradient boosting, strong tabular-data performance, regularization support.
-
----
-
-## 6. Model Comparison
-
-### Validation Results
-| Model | Accuracy | Recall | F1 | ROC-AUC |
-|---|---|---|---|---|
-| **Logistic Regression** | 69.62% | 55.94% | 66.88% | 74.42% |
-| **Random Forest** | **74.32%** | **66.40%** | **73.93%** | **83.33%** |
-| **XGBoost** | 70.41% | 56.86% | 67.82% | 77.22% |
-
-### Cross Validation Results
-| Model | Mean CV ROC-AUC |
-|---|---|
-| **Logistic Regression** | 0.7425 |
-| **Random Forest** | **0.8099** |
-| **XGBoost** | 0.7637 |
-
-*Random Forest demonstrated the strongest and most stable performance.*
-
----
-
-## 7. Hyperparameter Tuning
-
-`RandomizedSearchCV` was applied to Random Forest.
-
-**Best Parameters:**
-```json
-{
-  "n_estimators": 300,
-  "min_samples_split": 15,
-  "min_samples_leaf": 1,
-  "max_features": "sqrt",
-  "max_depth": null,
-  "class_weight": "balanced"
-}
+```
+recover_ai/
+├── backend/                  # FastAPI backend (Python)
+│   ├── app/
+│   │   ├── main.py           # App entry point, router registration
+│   │   ├── config.py         # Pydantic settings
+│   │   ├── database.py       # SQLAlchemy engine (SQLite)
+│   │   ├── dependencies.py   # JWT auth, role-based access
+│   │   ├── models/           # SQLAlchemy ORM models
+│   │   │   ├── employee.py   # Admin, Manager, Recovery Agent
+│   │   │   ├── customer.py   # Customer profiles
+│   │   │   └── loan.py       # Loan records (40+ financial fields)
+│   │   ├── schemas/          # Pydantic request/response schemas
+│   │   ├── routers/          # API route handlers
+│   │   │   ├── auth.py       # Login / logout / token
+│   │   │   ├── admin.py      # Admin & manager CRUD
+│   │   │   ├── manager.py    # Recovery agent & customer CRUD
+│   │   │   ├── loan.py       # Loan CRUD
+│   │   │   ├── rag.py        # RAG recommendations & policy management
+│   │   │   └── ml.py         # ML default prediction
+│   │   ├── services/         # Business logic
+│   │   │   ├── rag_service.py    # Loan → RAG pipeline
+│   │   │   └── ml_service.py     # XGBoost prediction service
+│   │   └── rag/              # RAG engine module
+│   │       ├── rag_engine.py     # Core engine (ingest, recommend)
+│   │       ├── vectorstore.py    # ChromaDB wrapper
+│   │       ├── prompts.py        # LLM prompts & DPD mapping
+│   │       ├── mapper.py         # Column name mapper
+│   │       ├── sanitize.py       # PII stripping
+│   │       ├── response_parser.py # LLM output → structured sections
+│   │       ├── pdf_loader.py     # PDF text extraction
+│   │       ├── cache.py          # In-memory response cache
+│   │       └── config.py         # RAG configuration
+│   └── requirements.txt
+├── frontend/                 # React + Vite frontend
+│   └── src/
+│       ├── pages/            # Admin, Manager, Recovery Agent views
+│       ├── services/         # API client (axios)
+│       └── context/          # Auth context
+├── ml_model_loading/         # ML model artifacts
+│   ├── models/               # XGBoost model, preprocessor, threshold
+│   └── predict.py            # Standalone prediction script
+├── policies/                 # Bank policy PDFs for RAG
+├── chroma_db/                # ChromaDB vector store (auto-created)
+└── scripts/                  # Utility scripts
+    ├── create_sample_policies.py
+    └── evaluate_rag.py
 ```
 
-- **Best Tuned CV ROC-AUC:** `0.8052`
-- The tuned model did not outperform the default Random Forest (`0.8099`).
-- Therefore, the default Random Forest was retained.
+---
+
+## Key Features
+
+### Role-Based Access Control
+- **Admin** — Manages admins, managers, and policy documents
+- **Manager** — Manages recovery agents, customers, loans; runs predictions and recommendations
+- **Recovery Agent** — Views assigned loans and recovery recommendations
+
+### ML Default Prediction (`/api/ml/`)
+- XGBoost model trained on Lending Club dataset
+- Predicts loan default probability with calibrated threshold
+- Single loan and batch prediction endpoints
+- Auto-saves score and recommendation (AI agent / Human agent) to DB
+
+### RAG Recovery Recommendations (`/api/rag/`)
+- Ingests bank policy PDFs into ChromaDB vector store
+- Retrieves relevant policy sections for each defaulter profile
+- Generates structured recommendations via LLM (Gemini / OpenAI / Ollama)
+- 9-section output: status summary, DPD bucket, risk level, strategy, channels, escalation, settlement, reasoning, regulatory notes
+- PII sanitization before any LLM call
+- Response caching to avoid redundant LLM calls
+- Auto-ingests policies on first startup
+
+### Loan Management (`/api/manager/loans`)
+- Full CRUD with auto-computed engineered features
+- 40+ financial fields matching Lending Club dataset schema
+- Integrated with ML and RAG pipelines
 
 ---
 
-## 8. Final Model Evaluation
+## Quick Start
 
-### Test Set Results
-| Metric | Score |
+### Prerequisites
+- Python 3.11+
+- Node.js 18+ (for frontend)
+
+### Backend Setup
+
+```bash
+cd backend
+
+# Create .env from template
+cp .env.example .env
+# Edit .env: set JWT_SECRET_KEY and GOOGLE_API_KEY
+
+# Install dependencies
+pip install -r requirements.txt
+
+# (Optional) Generate sample policy PDFs
+cd ../scripts && python create_sample_policies.py && cd ../backend
+
+# Start the server
+uvicorn app.main:app --reload
+```
+
+The API will be available at `http://localhost:8000`.
+Interactive docs at `http://localhost:8000/docs`.
+
+### Frontend Setup
+
+```bash
+cd frontend
+
+# Create .env
+cp .env.example .env
+# Set VITE_API_BASE_URL=http://localhost:8000
+
+npm install
+npm run dev
+```
+
+The frontend will be available at `http://localhost:5173`.
+
+---
+
+## API Overview
+
+| Group | Method | Endpoint | Access |
+|---|---|---|---|
+| **Auth** | POST | `/api/auth/login` | Public |
+| | POST | `/api/auth/logout` | Authenticated |
+| | GET | `/api/auth/me` | Authenticated |
+| **Admin** | POST | `/api/admin/admins` | Admin |
+| | POST | `/api/admin/managers` | Admin |
+| **Manager** | POST | `/api/manager/agents` | Manager |
+| | POST | `/api/manager/customers` | Manager |
+| **Loans** | POST | `/api/manager/loans` | Manager |
+| | GET | `/api/manager/loans` | Manager |
+| | GET | `/api/manager/loans/{id}` | Manager |
+| | PUT | `/api/manager/loans/{id}` | Manager |
+| | DELETE | `/api/manager/loans/{id}` | Manager |
+| **ML** | POST | `/api/ml/predict/{loan_id}` | Manager |
+| | POST | `/api/ml/predict/batch/customer/{id}` | Manager |
+| **RAG** | POST | `/api/rag/recommend/{loan_id}` | Manager, Agent |
+| | POST | `/api/rag/policies/ingest` | Admin |
+| | POST | `/api/rag/policies/ingest-all` | Admin |
+| | POST | `/api/rag/policies/replace` | Admin |
+| | GET | `/api/rag/policies` | Manager, Agent |
+| | GET | `/api/rag/store-info` | Admin |
+
+---
+
+## Pipeline Flow
+
+```
+1. Manager creates a Loan
+       ↓
+2. ML Prediction (/api/ml/predict/{loan_id})
+   → XGBoost scores default probability
+   → Saves score + recommendation (AI/Human agent)
+       ↓
+3. RAG Recommendation (/api/rag/recommend/{loan_id})
+   → Maps loan fields to Lending Club format
+   → Strips PII (name, phone, email, etc.)
+   → Retrieves relevant bank policies from ChromaDB
+   → Sends customer profile + policies to LLM
+   → Returns structured recovery strategy
+       ↓
+4. Recovery Agent acts on the recommendation
+```
+
+---
+
+## Environment Variables
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `JWT_SECRET_KEY` | Yes | — | Secret for JWT token signing |
+| `DATABASE_URL` | No | `sqlite:///./database/bfsi.db` | Database connection string |
+| `GOOGLE_API_KEY` | For RAG | — | Google Gemini API key |
+| `LLM_PROVIDER` | No | `google` | `google`, `openai`, or `ollama` |
+| `LLM_MODEL` | No | `gemini-3.6-flash` | Model name for the chosen provider |
+| `EMBEDDING_MODEL` | No | `all-MiniLM-L6-v2` | Sentence-transformers model |
+| `CACHE_ENABLED` | No | `true` | Enable response caching |
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
 |---|---|
-| **Accuracy** | 74.20% |
-| **Precision** | 83.32% |
-| **Recall** | 66.19% |
-| **F1 Score** | 73.78% |
-| **ROC-AUC** | 82.98% |
-| **PR-AUC** | 87.03% |
-
-### Error Analysis
-**Confusion Matrix:**
-| | Predicted 0 | Predicted 1 |
-|---|---|---|
-| **Actual 0** | 10,265 | 1,967 |
-| **Actual 1** | 5,019 | 9,827 |
-
-*False negatives represent late-delivery risks missed by the model and remain the primary area for improvement.*
-
----
-
-## 9. Model Explainability
-
-### Top Predictive Features
-| Feature | Importance |
-|---|---|
-| Days for shipment (scheduled) | 0.0919 |
-| Shipping Mode_Standard Class | 0.0761 |
-| Latitude | 0.0503 |
-| Longitude | 0.0477 |
-| Order Profit Per Order | 0.0445 |
-
-### Key Insight
-Delivery risk is driven primarily by:
-- Shipping characteristics
-- Geographic location
-- Transaction value
-- Customer location
-
----
-
-## 10. Robustness & Limitations
-
-### Robustness Checks
-Performed:
-- Stratified Cross Validation
-- Learning Curve Analysis
-- Validation vs Test Evaluation
-
-*Learning curves indicated moderate overfitting but acceptable generalization.*
-
-### Limitations
-The dataset does not include external operational variables such as:
-- Weather conditions
-- Traffic disruptions
-- Logistics bottlenecks
-- Carrier-specific delays
-- Customs delays
-
----
-
-## 11. Business Recommendations
-
-1. **High-Risk Monitoring:** Flag orders predicted as high-risk for proactive monitoring.
-2. **Policy Review:** Review shipping-mode policies and scheduled shipment durations.
-3. **Regional Investigation:** Investigate geographical regions associated with higher delivery risk.
-4. **Integration:** Deploy the model as an early-warning system within supply chain operations.
-
----
-
-## 12. Conclusion
-
-This project successfully developed a machine learning solution for predicting late-delivery risk. Among the evaluated models, **Random Forest** achieved the strongest performance with:
-- **ROC-AUC:** 82.98%
-- **PR-AUC:** 87.03%
-- **Accuracy:** 74.20%
-
-The model generalized well to unseen data and provides actionable business insights into the factors driving delivery delays. As future work, incorporating external logistics and environmental data may further improve predictive performance.
+| **Backend** | FastAPI, SQLAlchemy, Pydantic |
+| **Frontend** | React, Vite, Axios |
+| **Database** | SQLite |
+| **ML Model** | XGBoost, scikit-learn |
+| **RAG** | ChromaDB, sentence-transformers, LangChain text splitters |
+| **LLM** | Google Gemini (default), OpenAI, Ollama |
+| **PDF Processing** | PyMuPDF |
+| **Auth** | JWT (python-jose), Argon2 password hashing |

@@ -93,3 +93,11 @@ Thumbs.db
 chroma_db/
 eval_results.json
 
+# SQLite database (generated at runtime)
+
+# Frontend
+node_modules/
+
+# ML model artifacts — track these exceptions
+!ml_model_loading/models/*.joblib
+!ml_model_loading/models/*.json
