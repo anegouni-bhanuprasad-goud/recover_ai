@@ -12,3 +12,17 @@ python-jose[cryptography]
 
 python-multipart
 email-validator
+
+# RAG dependencies
+langchain-text-splitters
+chromadb
+sentence-transformers
+pymupdf
+google-genai
+httpx
+
+# ML dependencies
+xgboost
+pandas
+joblib
+scikit-learn
